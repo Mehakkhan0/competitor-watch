@@ -402,13 +402,25 @@ function setView(v) {
 document.getElementById('vb').addEventListener('click', function () { setView('board'); });
 document.getElementById('vl').addEventListener('click', function () { setView('list'); });
 
+function normalize(d) {
+  var now = Date.now(), DAY = 86400000;
+  if (d.lastRunTs) d.lastRunDays = Math.floor((now - d.lastRunTs) / DAY);
+  d.changes.forEach(function (c) {
+    if (c.ts) {
+      c.daysAgo = Math.floor((now - c.ts) / DAY);
+      c.ago = c.daysAgo === 0 ? 'today' : c.daysAgo + 'd ago';
+    }
+  });
+  return d;
+}
+
 function init(data) {
   if (!data) {
     fail({message: 'The script returned no data. In Apps Script, open Executions and check getDashboardData.'});
     return;
   }
   try {
-    DATA = data;
+    DATA = normalize(data);
     renderHero(); renderSide(); renderStats(); renderBoard(); renderRoster();
   } catch (e) { fail(e); }
 }
@@ -427,19 +439,26 @@ function load() {
     document.getElementById('preview').hidden = false;
     return;
   }
-  fetch(API_URL + '?format=json')
-    .then(function (r) {
+  var KEY = 'cw-dashboard-data';
+  try {
+    var saved = localStorage.getItem(KEY);
+    if (saved) init(JSON.parse(saved));
+  } catch (e) {}
+  function getJson(u) {
+    return fetch(u, {cache: 'no-cache'}).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
+    });
+  }
+  getJson('data.json')
+    .catch(function () { return getJson(API_URL + '?format=json'); })
+    .then(function (d) {
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+      init(d);
     })
-    .then(init)
-    .catch(fail);
+    .catch(function (err) { if (!DATA) fail(err); });
 }
 load();
 </script>
-<script>
-  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
