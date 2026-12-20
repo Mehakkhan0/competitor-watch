@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+  <meta property="og:image" content="https://competitor-watch-live.vercel.app/preview.png">
+<meta property="og:url" content="https://competitor-watch-live.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who shipped what | Voice-to-text competitor tracker</title>
 <meta name="description" content="An automated tracker that checks pricing and changelog pages of voice-to-text competitors every day and shows what shipped.">
@@ -329,8 +332,10 @@ function renderSide() {
 function renderStats() {
   var moving = DATA.competitors.filter(function (c) { return c.changeCount > 0; }).length;
   var pages = DATA.competitors.reduce(function (s, c) { return s + c.pages.length; }, 0);
+    var quiet = DATA.competitors.length - moving;
+  var tail = quiet === 0 ? ' Every competitor moved.' : quiet === 1 ? ' 1 competitor is quiet.' : ' ' + quiet + ' competitors are quiet.';
   document.getElementById('sum').textContent = DATA.weekCount
-    ? plural(DATA.weekCount, 'change', 'changes') + ' this week from ' + plural(moving, 'competitor', 'competitors') + '. Everything else is quiet.'
+    ? plural(DATA.weekCount, 'change', 'changes') + ' this week from ' + plural(moving, 'competitor', 'competitors') + '.' + tail
     : 'Nothing has changed this week. The next check runs tomorrow.';
   var box = document.getElementById('stats');
   box.textContent = '';
