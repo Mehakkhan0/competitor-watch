@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who shipped what | Voice-to-text competitor tracker</title>
+<meta name="description" content="An automated tracker that checks pricing and changelog pages of voice-to-text competitors every day and shows what shipped. Built with Google Apps Script and Google Sheets.">
+<meta property="og:title" content="Who shipped what">
+<meta property="og:description" content="Daily competitor tracker for voice-to-text tools. Built with Google Apps Script and Google Sheets.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0B2B25">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310382F'/%3E%3Crect x='9' y='12' width='3' height='8' rx='1.5' fill='%238FE0B8'/%3E%3Crect x='14.5' y='8' width='3' height='16' rx='1.5' fill='%238FE0B8'/%3E%3Crect x='20' y='11' width='3' height='10' rx='1.5' fill='%238FE0B8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g900:#0B2B25;--g800:#10382F;--g700:#15493E;--mint:#8FE0B8;--glow:#2FD99F;
+  --mint-soft:#D9F3E6;--mint-ink:#16694A;--sage:#E4EAE3;--sage2:#EEF2ED;--page:#F6F8F5;
+  --ink:#12372E;--muted:#5E736B;--line:#DDE4DC;--white:#fff;--red:#C9402F;--peri:#8E92FF;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+
+.hero{background:radial-gradient(70% 55% at 50% 0%,rgba(47,217,159,.30),transparent 70%),linear-gradient(180deg,var(--g700) 0%,var(--g900) 100%);color:var(--white);padding:18px 20px 120px;overflow:hidden}
+.nav{max-width:1100px;margin:0 auto;background:var(--white);color:var(--ink);border-radius:18px;padding:10px 12px 10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--g800);display:flex;align-items:center;justify-content:center;gap:2px}
+.mark i{display:block;width:3px;background:var(--mint);border-radius:2px}
+.mark i:nth-child(1){height:8px}.mark i:nth-child(2){height:14px}.mark i:nth-child(3){height:10px}
+.status{display:flex;align-items:center;gap:8px;background:var(--g800);color:var(--white);border-radius:12px;padding:9px 16px;font-weight:500;font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mint);display:inline-block}
+.status.stale{background:#F4C15D;color:#3A2A05}
+.status.stale .dot{background:#B26B00}
+.center{text-align:center;max-width:900px;margin:0 auto}
+.badge{display:inline-flex;align-items:center;gap:8px;margin-top:64px;padding:5px 14px 5px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);font-size:14px;font-weight:500}
+.badge b{background:var(--mint-soft);color:var(--mint-ink);border-radius:999px;padding:1px 10px;font-weight:600}
+h1{font-weight:700;font-size:clamp(48px,10vw,104px);line-height:.95;letter-spacing:-.045em;margin:24px 0 18px}
+.lede{color:rgba(255,255,255,.74);font-size:clamp(17px,2.4vw,21px);line-height:1.4;max-width:34ch;margin:0 auto}
+
+.live{max-width:1100px;margin:52px auto 0}
+.livelabel{display:flex;align-items:center;gap:10px;font-size:14px;color:rgba(255,255,255,.7);margin-bottom:14px}
+.sq{width:8px;height:8px;background:var(--glow);display:inline-block;flex:none}
+.viewport{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.track{display:flex;gap:12px;width:max-content;padding:2px 0}
+.track.run{animation:slide 38s linear infinite}
+.viewport:hover .track.run{animation-play-state:paused}
+@keyframes slide{to{transform:translateX(-50%)}}
+.chipbox{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:14px 18px;font-size:15px;white-space:nowrap}
+.chipbox .sq{background:var(--peri)}
+.chipbox .ago{color:rgba(255,255,255,.55);font-size:14px;padding-left:12px;border-left:1px solid rgba(255,255,255,.16)}
+
+.strip{max-width:1100px;margin:30px auto 0}
+.stripbars{display:flex;gap:4px;align-items:flex-end;height:34px}
+.sb{flex:1;border-radius:3px;background:rgba(255,255,255,.16);height:14px;transform-origin:bottom;animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*18ms)}
+.sb.hit{background:var(--mint);height:34px}
+@keyframes rise{from{transform:scaleY(.2);opacity:0}}
+.stripaxis{display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.55);margin-top:8px}
+
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+.frame{margin-top:-76px;background:var(--sage);border-radius:30px;padding:12px;position:relative}
+.app{background:#FAFBF9;border-radius:20px;border:1px solid var(--line);display:grid;grid-template-columns:230px 1fr;overflow:hidden}
+.side{background:var(--page);border-right:1px solid var(--line);padding:18px 14px}
+.org{display:flex;align-items:center;gap:10px;font-weight:600;padding:2px 8px 16px}
+.org .mark{width:30px;height:30px;border-radius:9px}
+.sidelabel{font-size:13px;color:var(--muted);padding:6px 10px}
+.nav-item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 10px;font-size:15px;font-weight:500;cursor:pointer;text-align:left}
+.nav-item:hover{background:var(--sage2)}
+.nav-item[aria-pressed="true"]{background:var(--white);border-color:var(--line);box-shadow:0 1px 2px rgba(18,55,46,.06)}
+.nav-item .n{color:var(--muted);font-size:14px;font-weight:400}
+.main{padding:22px 22px 26px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h2{font-weight:600;font-size:26px;letter-spacing:-.03em;margin:0}
+.sum{color:var(--muted);margin:4px 0 0;max-width:46ch}
+.toggle{display:flex;background:var(--sage2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.toggle button{background:transparent;border:0;border-radius:9px;padding:6px 16px;font-size:14px;font-weight:500;cursor:pointer;color:var(--muted)}
+.toggle button[aria-pressed="true"]{background:var(--white);color:var(--ink);box-shadow:0 1px 2px rgba(18,55,46,.08)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.stat{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat .l{font-size:14px;color:var(--muted)}
+.stat .v{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+.stat .s{font-size:13px;color:var(--mint-ink);font-weight:500;margin-left:6px;letter-spacing:0}
+.stat .s.bad{color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+.cols.list{grid-template-columns:1fr;max-width:720px}
+.col{background:var(--sage2);border-radius:14px;padding:12px;min-width:0}
+.colh{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;padding:2px 4px 10px}
+.colh .c{margin-left:auto;color:var(--muted);font-size:14px;font-weight:400}
+.dm{background:var(--mint)}.ds{background:#B9C7BC}.di{background:var(--g900)}
+.colh .dot{width:8px;height:8px}
+.colh.grp{padding:18px 4px 10px}
+.colh.grp:first-child{padding-top:2px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.card:last-child{margin-bottom:0}
+.card{overflow-wrap:anywhere}
+.who{font-size:13px;font-weight:600;color:var(--mint-ink)}
+.title{font-size:16px;font-weight:500;line-height:1.3;margin:2px 0 8px;letter-spacing:-.01em}
+.more{margin:0 0 10px;padding-left:18px;color:var(--muted);font-size:14px}
+.more li{margin:0 0 2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:500;border-radius:6px;padding:2px 9px;background:var(--sage);color:var(--ink)}
+.tag.g{background:var(--mint-soft);color:var(--mint-ink)}
+.note{margin-top:12px;background:var(--mint-soft);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45;color:var(--g800)}
+.note b{font-weight:600}
+.none{color:var(--muted);font-size:14px;padding:12px 6px}
+
+.sec{margin:64px 0 20px}
+.roster{background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rh,.row{display:grid;grid-template-columns:1.1fr 2.2fr 1fr 1fr;gap:12px;padding:14px 20px;align-items:center}
+.rh{font-size:13px;color:var(--muted);background:var(--page);border-bottom:1px solid var(--line)}
+.row+.row{border-top:1px solid var(--line)}
+.rn{font-weight:600;font-size:17px;letter-spacing:-.01em}
+.pill{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 12px}
+.pill.on{background:var(--mint-soft);color:var(--mint-ink)}
+.pill.off{background:var(--sage2);color:var(--muted)}
+
+.foot{background:var(--g900);color:rgba(255,255,255,.65);text-align:center;font-size:14px;padding:30px 20px;margin-top:80px}
+.foot p{margin:4px 0}
+.err{margin:20px 0;padding:14px 16px;border:1px solid var(--red);border-radius:10px;color:var(--red);background:#FFF4F2}
+
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:12px}
+  .org,.sidelabel{display:none}
+  .nav-item{width:auto;white-space:nowrap;flex:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .cols{grid-template-columns:1fr}
+  .rh{display:none}
+  .row{grid-template-columns:1fr;gap:8px}
+  .hero{padding-bottom:110px}
+}
+@media (prefers-reduced-motion:reduce){.track.run,.sb{animation:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="nav">
+    <div class="brand"><span class="mark"><i></i><i></i><i></i></span>Competitor watch</div>
+    <div class="status"><span class="dot"></span><span id="lastrun"></span></div>
+  </div>
+
+  <div class="center">
+    <div class="badge"><b id="bnew">New</b><span id="btext"></span></div>
+    <h1>Who shipped what.</h1>
+    <p class="lede" id="lede">Loading the latest changes…</p>
+  </div>
+
+  <div class="live">
+    <div class="livelabel"><span class="sq"></span>Latest changes across the field</div>
+    <div class="viewport"><div class="track" id="track"></div></div>
+  </div>
+
+  <div class="strip">
+    <div class="stripbars" id="bars" role="img" aria-label="Days with detected changes in the last 30 days"></div>
+    <div class="stripaxis"><span id="ax1"></span><span>Green days had a change</span><span id="ax2"></span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="frame" aria-label="Change board">
+    <div class="app">
+      <nav class="side" id="side" aria-label="Competitors">
+        <div class="org"><span class="mark"><i></i><i></i><i></i></span>Infina watch</div>
+        <div class="sidelabel">Competitors</div>
+      </nav>
+      <div class="main">
+        <div class="top">
+          <div>
+            <h2>What shipped</h2>
+            <p class="sum" id="sum"></p>
+          </div>
+          <div class="toggle" role="group" aria-label="View">
+            <button type="button" id="vl" aria-pressed="true">List</button>
+            <button type="button" id="vb" aria-pressed="false">Board</button>
+          </div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="cols" id="cols"></div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="sec">Who we watch</h2>
+  <section class="roster" id="roster"></section>
+  <div id="error"></div>
+</main>
+
+<footer class="foot">
+  <p>Built with Google Apps Script and Google Sheets. Pages are checked daily.</p>
+  <p id="preview" hidden>Preview with sample data. The live page reads your Sheet.</p>
+</footer>
+
+<script>
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var SAMPLE = (function () {
+  var end = new Date(2026, 11, 7), daily = [], hits = {25: 1, 26: 1};
+  for (var i = 0; i < 30; i++) {
+    var d = new Date(end.getFullYear(), end.getMonth(), end.getDate() - (29 - i));
+    daily.push({label: d.getDate() + ' ' + MONTHS[d.getMonth()], n: hits[i] || 0});
+  }
+  return {
+    lastRun: '7 Dec 2026', lastRunDays: 0, daily: daily, weekCount: 2, failed: 0,
+    competitors: [
+      {name: 'Wispr Flow', pages: ['Pricing', 'Docs / Other'], lastChange: null, changeCount: 0},
+      {name: 'Superwhisper', pages: ['Pricing', 'Changelog macOS', 'Changelog iOS', 'Changelog Android'], lastChange: '4 Dec 2026', changeCount: 2},
+      {name: 'Willow', pages: ['Pricing', 'Changelog'], lastChange: null, changeCount: 0},
+      {name: 'Aqua Voice', pages: ['Pricing', 'Changelog'], lastChange: null, changeCount: 0},
+      {name: 'Amical', pages: ['Site', 'Changelog'], lastChange: null, changeCount: 0}
+    ],
+    changes: [
+      {competitor: 'Superwhisper', page: 'Changelog Android', date: '4 Dec 2026', daysAgo: 3, ago: '3d ago',
+       lines: ['v0.7.0: tablet and foldable support', 'Dictations now save to History even if an upload fails'],
+       note: 'Sample note: Android dictation is maturing fast. Worth checking how Infina handles a failed upload.'},
+      {competitor: 'Superwhisper', page: 'Changelog macOS', date: '3 Dec 2026', daysAgo: 4, ago: '4d ago',
+       lines: ['v3.5.2: dictation starts almost instantly with AirPods', 'Realtime transcription now covers 14 languages'],
+       note: 'Sample note: start latency on Bluetooth mics is a real pain point. Compare with Infina.'}
+    ]
+  };
+})();
+
+function h(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
+
+var DATA = null, FILTER = 'all', VIEW = 'list';
+var BUCKETS = [
+  {t: 'This week', min: 0, max: 7, d: 'dm'},
+  {t: 'Week before', min: 8, max: 14, d: 'ds'},
+  {t: 'Earlier this month', min: 15, max: 30, d: 'di'}
+];
+
+function renderHero() {
+  var stale = DATA.lastRunDays !== null && DATA.lastRunDays !== undefined && DATA.lastRunDays >= 2;
+  document.querySelector('.status').className = 'status' + (stale ? ' stale' : '');
+  document.getElementById('lastrun').textContent = 'Last check ' + DATA.lastRun + (stale ? ' (' + DATA.lastRunDays + ' days ago)' : '');
+  document.getElementById('btext').textContent = DATA.weekCount ? plural(DATA.weekCount, 'change', 'changes') + ' this week' : 'Nothing new this week';
+  document.getElementById('bnew').textContent = DATA.weekCount ? 'New' : 'Quiet';
+  document.getElementById('lede').textContent = plural(DATA.competitors.length, 'voice-to-text rival', 'voice-to-text rivals') + ', checked every day so you don\u2019t have to.';
+
+  var track = document.getElementById('track');
+  track.textContent = '';
+  track.className = 'track';
+  var items = DATA.changes.slice(0, 8);
+  function chip(c) {
+    var b = h('div', 'chipbox');
+    b.appendChild(h('span', 'sq'));
+    b.appendChild(h('span', null, c.competitor + ': ' + clip(c.lines[0] || c.page, 64)));
+    b.appendChild(h('span', 'ago', c.ago));
+    return b;
+  }
+  if (!items.length) {
+    var e = h('div', 'chipbox');
+    e.appendChild(h('span', 'sq'));
+    e.appendChild(h('span', null, 'No changes yet. The next check runs tomorrow.'));
+    track.appendChild(e);
+  } else {
+    items.forEach(function (c) { track.appendChild(chip(c)); });
+    if (items.length >= 4) {
+      items.forEach(function (c) { var x = chip(c); x.setAttribute('aria-hidden', 'true'); track.appendChild(x); });
+      track.className = 'track run';
+    }
+  }
+
+  var bars = document.getElementById('bars');
+  bars.textContent = '';
+  DATA.daily.forEach(function (d, i) {
+    var b = h('div', 'sb' + (d.n ? ' hit' : ''));
+    b.style.setProperty('--i', i);
+    b.title = d.label + ': ' + plural(d.n, 'change', 'changes');
+    bars.appendChild(b);
+  });
+  document.getElementById('ax1').textContent = DATA.daily[0].label;
+  document.getElementById('ax2').textContent = DATA.daily[DATA.daily.length - 1].label;
+}
+
+function renderSide() {
+  var side = document.getElementById('side');
+  var keep = side.querySelectorAll('.org,.sidelabel');
+  side.textContent = '';
+  keep.forEach(function (k) { side.appendChild(k); });
+  var counts = {};
+  DATA.changes.forEach(function (c) { counts[c.competitor] = (counts[c.competitor] || 0) + 1; });
+  function item(key, label, n) {
+    var b = h('button', 'nav-item');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(FILTER === key));
+    b.appendChild(h('span', null, label));
+    b.appendChild(h('span', 'n', n));
+    b.addEventListener('click', function () { FILTER = key; renderSide(); renderBoard(); });
+    side.appendChild(b);
+  }
+  item('all', 'Everyone', DATA.changes.length);
+  DATA.competitors.forEach(function (c) { item(c.name, c.name, counts[c.name] || 0); });
+}
+
+function renderStats() {
+  var moving = DATA.competitors.filter(function (c) { return c.changeCount > 0; }).length;
+  var pages = DATA.competitors.reduce(function (s, c) { return s + c.pages.length; }, 0);
+  document.getElementById('sum').textContent = DATA.weekCount
+    ? plural(DATA.weekCount, 'change', 'changes') + ' this week from ' + plural(moving, 'competitor', 'competitors') + '. Everything else is quiet.'
+    : 'Nothing has changed this week. The next check runs tomorrow.';
+  var box = document.getElementById('stats');
+  box.textContent = '';
+  [
+    ['Changes this week', DATA.weekCount, '', false],
+    ['Competitors moving', moving, 'of ' + DATA.competitors.length, false],
+    ['Pages watched', pages, '', false],
+    ['Failed to load', DATA.failed, DATA.failed ? 'check Changes tab' : 'all good', DATA.failed > 0]
+  ].forEach(function (s) {
+    var c = h('div', 'stat');
+    c.appendChild(h('div', 'l', s[0]));
+    var v = h('div', 'v', s[1]);
+    if (s[2]) v.appendChild(h('span', 's' + (s[3] ? ' bad' : ''), s[2]));
+    c.appendChild(v);
+    box.appendChild(c);
+  });
+}
+
+function card(c) {
+  var el = h('article', 'card');
+  el.appendChild(h('div', 'who', c.competitor));
+  el.appendChild(h('div', 'title', c.lines[0] || 'Page changed'));
+  if (c.lines.length > 1) {
+    var ul = h('ul', 'more');
+    c.lines.slice(1).forEach(function (l) { ul.appendChild(h('li', null, l)); });
+    el.appendChild(ul);
+  }
+  var tags = h('div', 'tags');
+  tags.appendChild(h('span', 'tag', c.page));
+  tags.appendChild(h('span', 'tag g', c.date));
+  el.appendChild(tags);
+  if (c.note) {
+    var n = h('div', 'note');
+    n.appendChild(h('b', null, 'What it means for Infina. '));
+    n.appendChild(document.createTextNode(c.note));
+    el.appendChild(n);
+  }
+  return el;
+}
+
+function renderBoard() {
+  var box = document.getElementById('cols');
+  box.textContent = '';
+  var items = DATA.changes.filter(function (c) { return FILTER === 'all' || c.competitor === FILTER; });
+  if (VIEW === 'list') {
+    box.className = 'cols list';
+    var col = h('div', 'col');
+    if (!items.length) col.appendChild(h('div', 'none', 'No changes in the last 30 days.'));
+    items.forEach(function (c) { col.appendChild(card(c)); });
+    box.appendChild(col);
+    return;
+  }
+  box.className = 'cols';
+  BUCKETS.forEach(function (b) {
+    var list = items.filter(function (c) { return c.daysAgo >= b.min && c.daysAgo <= b.max; });
+    var col = h('div', 'col');
+    var head = h('div', 'colh');
+    head.appendChild(h('span', 'dot ' + b.d));
+    head.appendChild(h('span', null, b.t));
+    head.appendChild(h('span', 'c', list.length));
+    col.appendChild(head);
+    if (!list.length) col.appendChild(h('div', 'none', 'Quiet.'));
+    list.forEach(function (c) { col.appendChild(card(c)); });
+    box.appendChild(col);
+  });
+}
+
+function renderRoster() {
+  var box = document.getElementById('roster');
+  box.textContent = '';
+  var head = h('div', 'rh');
+  ['Competitor', 'Pages watched', 'Last change', 'This week'].forEach(function (t) { head.appendChild(h('div', null, t)); });
+  box.appendChild(head);
+  DATA.competitors.forEach(function (c) {
+    var row = h('div', 'row');
+    row.appendChild(h('div', 'rn', c.name));
+    var tags = h('div', 'tags');
+    c.pages.forEach(function (p) { tags.appendChild(h('span', 'tag', p)); });
+    row.appendChild(tags);
+    row.appendChild(h('div', null, c.lastChange || 'No change yet'));
+    var cell = h('div');
+    cell.appendChild(c.changeCount > 0 ? h('span', 'pill on', plural(c.changeCount, 'change', 'changes')) : h('span', 'pill off', 'Quiet'));
+    row.appendChild(cell);
+    box.appendChild(row);
+  });
+}
+
+function setView(v) {
+  VIEW = v;
+  document.getElementById('vb').setAttribute('aria-pressed', String(v === 'board'));
+  document.getElementById('vl').setAttribute('aria-pressed', String(v === 'list'));
+  renderBoard();
+}
+document.getElementById('vb').addEventListener('click', function () { setView('board'); });
+document.getElementById('vl').addEventListener('click', function () { setView('list'); });
+
+function init(data) {
+  if (!data) {
+    fail({message: 'The script returned no data. In Apps Script, open Executions and check getDashboardData.'});
+    return;
+  }
+  try {
+    DATA = data;
+    renderHero(); renderSide(); renderStats(); renderBoard(); renderRoster();
+  } catch (e) { fail(e); }
+}
+function fail(err) {
+  var e = document.getElementById('error');
+  e.className = 'err';
+  e.textContent = 'Couldn\u2019t load the latest data. Please refresh in a moment. ' + (err && err.message ? '(' + err.message + ')' : '');
+  e.scrollIntoView({block: 'center'});
+}
+
+var API_URL = 'https://script.google.com/macros/s/AKfycbyS4cYLtxDa5MYYsLwIOV-uJMluf9VGC13PUrRJAIeWxItrumE9qyiXE3DlIpGjvAk34A/exec';
+
+function load() {
+  if (!API_URL || API_URL.indexOf('PASTE') === 0) {
+    init(SAMPLE);
+    document.getElementById('preview').hidden = false;
+    return;
+  }
+  fetch(API_URL + '?format=json')
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(init)
+    .catch(fail);
+}
+load();
+</script>
+</body>
+</html>
