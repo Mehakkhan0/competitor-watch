@@ -207,12 +207,12 @@ h2{font-weight:600;font-size:26px;letter-spacing:-.03em;margin:0}
       <span class="logochip"><img src="logo.png" alt=""></span>
       <div>
         <div class="footname">Competitor watch</div>
-        <div class="footsub">Voice-to-text Competitor Research. Updated Daily</div>
+        <div class="footsub">Voice-to-text Competitor Tracker. Updated Daily</div>
       </div>
     </div>
     <div class="footr">
       <span>Built by Mehak</span>
-      <a class="pillink" href="https://www.linkedin.com/in/mehak-khan--/">LinkedIn</a>
+      <a class="pillink" href="https://www.linkedin.com/in/mehak-khan--/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
     </div>
   </div>
   <p id="preview" hidden>Preview with sample data. The live page reads your Sheet.</p>
@@ -268,7 +268,7 @@ function renderHero() {
   document.getElementById('lastrun').textContent = 'Last check ' + DATA.lastRun + (stale ? ' (' + DATA.lastRunDays + ' days ago)' : '');
   document.getElementById('btext').textContent = DATA.weekCount ? plural(DATA.weekCount, 'change', 'changes') + ' this week' : 'Nothing new this week';
   document.getElementById('bnew').textContent = DATA.weekCount ? 'New' : 'Quiet';
-  document.getElementById('lede').textContent = plural(DATA.competitors.length, 'voice-to-text rival', 'voice-to-text rivals') + ', checked every day so you don\u2019t have to.';
+  document.getElementById('lede').textContent = 'The voice-to-text market, tracked daily, so nothing slips past.';
 
   var track = document.getElementById('track');
   track.textContent = '';
