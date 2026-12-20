@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who shipped what | Voice-to-text competitor tracker</title>
-<meta name="description" content="An automated tracker that checks pricing and changelog pages of voice-to-text competitors every day and shows what shipped. Built with Google Apps Script and Google Sheets.">
+<meta name="description" content="An automated tracker that checks pricing and changelog pages of voice-to-text competitors every day and shows what shipped.">
 <meta property="og:title" content="Who shipped what">
-<meta property="og:description" content="Daily competitor tracker for voice-to-text tools. Built with Google Apps Script and Google Sheets.">
+<meta property="og:description" content="Daily competitor tracker for voice-to-text tools.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0B2B25">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310382F'/%3E%3Crect x='9' y='12' width='3' height='8' rx='1.5' fill='%238FE0B8'/%3E%3Crect x='14.5' y='8' width='3' height='16' rx='1.5' fill='%238FE0B8'/%3E%3Crect x='20' y='11' width='3' height='10' rx='1.5' fill='%238FE0B8'/%3E%3C/svg%3E">
+<link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -66,6 +66,9 @@ h1{font-weight:700;font-size:clamp(48px,10vw,104px);line-height:.95;letter-spaci
 .side{background:var(--page);border-right:1px solid var(--line);padding:18px 14px}
 .org{display:flex;align-items:center;gap:10px;font-weight:600;padding:2px 8px 16px}
 .org .mark{width:30px;height:30px;border-radius:9px}
+.mark.logo{background:none;width:40px;height:40px;border-radius:0;display:block}
+.org .mark.logo{width:38px;height:38px;border-radius:0}
+.mark.logo img{width:100%;height:100%;object-fit:contain;display:block}
 .sidelabel{font-size:13px;color:var(--muted);padding:6px 10px}
 .nav-item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:transparent;border:1px solid transparent;border-radius:10px;padding:9px 10px;font-size:15px;font-weight:500;cursor:pointer;text-align:left}
 .nav-item:hover{background:var(--sage2)}
@@ -117,8 +120,18 @@ h2{font-weight:600;font-size:26px;letter-spacing:-.03em;margin:0}
 .pill.on{background:var(--mint-soft);color:var(--mint-ink)}
 .pill.off{background:var(--sage2);color:var(--muted)}
 
-.foot{background:var(--g900);color:rgba(255,255,255,.65);text-align:center;font-size:14px;padding:30px 20px;margin-top:80px}
-.foot p{margin:4px 0}
+.foot{background:var(--g900);color:rgba(255,255,255,.65);font-size:14px;padding:32px 20px;margin-top:80px}
+.footin{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.footl{display:flex;align-items:center;gap:14px}
+.logochip{width:44px;height:44px;border-radius:12px;background:var(--white);display:flex;align-items:center;justify-content:center;flex:none}
+.logochip img{width:30px;height:30px;object-fit:contain;display:block}
+.footname{color:var(--white);font-weight:600;font-size:16px;letter-spacing:-.01em}
+.footsub{color:rgba(255,255,255,.65)}
+.footr{display:flex;align-items:center;gap:12px}
+.pillink{color:var(--mint);text-decoration:none;font-weight:500;border:1px solid rgba(143,224,184,.45);border-radius:999px;padding:6px 16px}
+.pillink:hover{background:rgba(143,224,184,.12)}
+.foot #preview{max-width:1100px;margin:18px auto 0;font-size:13px}
+.foot p{margin:0}
 .err{margin:20px 0;padding:14px 16px;border:1px solid var(--red);border-radius:10px;color:var(--red);background:#FFF4F2}
 
 @media (max-width:860px){
@@ -138,7 +151,7 @@ h2{font-weight:600;font-size:26px;letter-spacing:-.03em;margin:0}
 <body>
 <header class="hero">
   <div class="nav">
-    <div class="brand"><span class="mark"><i></i><i></i><i></i></span>Competitor watch</div>
+    <div class="brand"><span class="mark logo"><img src="logo.png" alt=""></span>Competitor watch</div>
     <div class="status"><span class="dot"></span><span id="lastrun"></span></div>
   </div>
 
@@ -163,7 +176,7 @@ h2{font-weight:600;font-size:26px;letter-spacing:-.03em;margin:0}
   <section class="frame" aria-label="Change board">
     <div class="app">
       <nav class="side" id="side" aria-label="Competitors">
-        <div class="org"><span class="mark"><i></i><i></i><i></i></span>Infina watch</div>
+        <div class="org"><span class="mark logo"><img src="logo.png" alt=""></span>Competitor watch</div>
         <div class="sidelabel">Competitors</div>
       </nav>
       <div class="main">
@@ -189,7 +202,19 @@ h2{font-weight:600;font-size:26px;letter-spacing:-.03em;margin:0}
 </main>
 
 <footer class="foot">
-  <p>Built with Google Apps Script and Google Sheets. Pages are checked daily.</p>
+  <div class="footin">
+    <div class="footl">
+      <span class="logochip"><img src="logo.png" alt=""></span>
+      <div>
+        <div class="footname">Competitor watch</div>
+        <div class="footsub">Voice-to-text Competitor Research. Updated Daily</div>
+      </div>
+    </div>
+    <div class="footr">
+      <span>Built by Mehak</span>
+      <a class="pillink" href="https://www.linkedin.com/in/mehak-khan--/">LinkedIn</a>
+    </div>
+  </div>
   <p id="preview" hidden>Preview with sample data. The live page reads your Sheet.</p>
 </footer>
 
